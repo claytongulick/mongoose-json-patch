@@ -59,8 +59,8 @@ class JSONPatchMongoose {
     if (Array.isArray(parent)) {
       const parts = path.split('.');
       const index = parts[parts.length - 1];
-      parent.splice(index, 1);
       this.markIfUntracked(parent, parts);
+      parent.splice(index, 1);
     }
     else if (parent)
       this.setPath(path, undefined);
@@ -75,8 +75,9 @@ class JSONPatchMongoose {
     // this should always be true
     if (Array.isArray(parent)) {
       if (part == '-') {
+        const pushed_path = parts.slice(0, -1).concat(parent.length);
+        this.markIfUntracked(parent, pushed_path);
         parent.push(value);
-        this.markIfUntracked(parent, parts);
       }
       else {
         try {
@@ -85,8 +86,8 @@ class JSONPatchMongoose {
             throw new Error();
           //this calls mongoose splice, which has proper change tracking
           //rfc6902 says we don't spread array values, we just add an array element
-          parent.splice(part, 0, value);
           this.markIfUntracked(parent, parts);
+          parent.splice(part, 0, value);
         }
         catch (err) {
           throw new Error("Invalid index value: " + part + " for array add", err);
@@ -169,7 +170,7 @@ class JSONPatchMongoose {
   // save the changes to db
   markIfUntracked(parent, parts) {
     if (parent.isMongooseArray) return;
-    const parent_path = parts.slice(0, -1).join('.');
+    const parent_path = parts.filter(f => f !== '-').join('.');
     if (parent_path)
       this.document.markModified(parent_path);
   }
